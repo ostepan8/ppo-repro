@@ -14,6 +14,9 @@ ENV_ID="${1:?usage: bash run_env.sh <env-id> [timesteps] [parallel]}"
 TIMESTEPS="${2:-1000000}"
 PARALLEL="${3:-1}"
 
+# Override if your interpreter is named something else: PYTHON=python ./run_env.sh ...
+PYTHON="${PYTHON:-python3}"
+
 export MUJOCO_GL="${MUJOCO_GL:-egl}"
 
 if [ -d /workspace ]; then
@@ -33,7 +36,7 @@ echo "=================="
 for mode in "${MODES[@]}"; do
   for seed in "${SEEDS[@]}"; do
     echo ">>> ${ENV_ID} | ${mode} | seed ${seed}"
-    python ppo_continuous.py \
+    "${PYTHON}" ppo_continuous.py \
       --env-id "${ENV_ID}" \
       --mode "${mode}" \
       --seed "${seed}" \
