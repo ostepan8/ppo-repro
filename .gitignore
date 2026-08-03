@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+runs/
+figures/
+*.csv
+events.out.tfevents.*
+
+.DS_Store
+.idea/
+.vscode/
