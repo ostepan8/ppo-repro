@@ -41,8 +41,9 @@ for mode in "${MODES[@]}"; do
       --log-dir "${LOG_DIR}" &
 
     # Throttle to PARALLEL concurrent runs.
+    # Polling rather than `wait -n` -- macOS ships bash 3.2, which lacks it.
     while [ "$(jobs -rp | wc -l)" -ge "${PARALLEL}" ]; do
-      wait -n
+      sleep 5
     done
   done
 done
