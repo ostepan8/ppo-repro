@@ -80,6 +80,8 @@ class Args:
     # logging
     log_dir: str = ""                  # "" -> auto (/workspace/runs on RunPod, else runs)
     eval_interval_updates: int = 0     # 0 disables periodic greedy eval
+    tag: str = ""                      # extra run-name field; use it to separate
+                                       # hyperparameter variants (e.g. "eps0.1")
 
     # derived at runtime
     batch_size: int = 0
@@ -177,7 +179,11 @@ def train(args: Args):
     if not args.log_dir:
         args.log_dir = _default_log_dir()
 
-    run_name = f"{args.env_id}__{args.mode}__seed{args.seed}__{int(time.time())}"
+    # Optional tag field keeps hyperparameter variants in separate directories.
+    # Without it, two runs differing only in --clip-coef would look identical to
+    # plot_results.py and get averaged together.
+    _tag = f"{args.tag}__" if args.tag else ""
+    run_name = f"{args.env_id}__{args.mode}__seed{args.seed}__{_tag}{int(time.time())}"
 
     # Derived sizes
     args.batch_size = int(args.num_envs * args.num_steps)
@@ -438,6 +444,8 @@ def parse_args() -> Args:
     p.add_argument("--cpu", action="store_true")
     p.add_argument("--log-dir", type=str, default=d.log_dir,
                    help="output dir; default auto: /workspace/runs on RunPod, else runs")
+    p.add_argument("--tag", type=str, default=d.tag,
+                   help="extra run-name field to separate hyperparameter variants, e.g. eps0.1")
     a = p.parse_args()
 
     args = Args(
@@ -445,7 +453,7 @@ def parse_args() -> Args:
         num_steps=a.num_steps, num_envs=a.num_envs, num_minibatches=a.num_minibatches,
         update_epochs=a.update_epochs, learning_rate=a.learning_rate, gamma=a.gamma,
         gae_lambda=a.gae_lambda, clip_coef=a.clip_coef, kl_target=a.kl_target,
-        ent_coef=a.ent_coef, vf_coef=a.vf_coef, log_dir=a.log_dir,
+        ent_coef=a.ent_coef, vf_coef=a.vf_coef, log_dir=a.log_dir, tag=a.tag,
         anneal_lr=not a.no_anneal_lr, norm_adv=not a.no_norm_adv,
         clip_vloss=not a.no_clip_vloss, cuda=not a.cpu,
     )

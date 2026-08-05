@@ -17,13 +17,20 @@ import matplotlib.pyplot as plt
 
 
 def parse_run_name(path):
-    """runs/<env>__<mode>__seed<seed>__<ts>/metrics.csv -> (env, mode, seed)."""
+    """
+    runs/<env>__<mode>__seed<seed>__[<tag>__]<ts>/metrics.csv
+      -> (env, mode, seed, tag)
+
+    The tag field is optional and separates hyperparameter variants; runs
+    written before --tag existed simply have an empty tag.
+    """
     name = os.path.basename(os.path.dirname(path))
     parts = name.split("__")
     env = parts[0]
     mode = parts[1]
     seed = int(parts[2].replace("seed", ""))
-    return env, mode, seed
+    tag = parts[3] if len(parts) > 4 else ""
+    return env, mode, seed, tag
 
 
 def load_returns(path):
@@ -66,10 +73,13 @@ def collect(log_dir):
     data = defaultdict(lambda: defaultdict(list))
     for path in glob.glob(os.path.join(log_dir, "*", "metrics.csv")):
         try:
-            env, mode, seed = parse_run_name(path)
+            env, mode, seed, tag = parse_run_name(path)
+            # Tagged runs form their own series so hyperparameter variants are
+            # never averaged into the untagged baseline.
+            key = f"{mode}:{tag}" if tag else mode
             steps, rets = load_returns(path)
             if len(steps) > 0:
-                data[env][mode].append((steps, rets))
+                data[env][key].append((steps, rets))
         except Exception as e:
             print(f"[skip] {path}: {e}")
     return data
@@ -109,7 +119,9 @@ def plot_ablation_bars(data, out_dir):
     """
     os.makedirs(out_dir, exist_ok=True)
     envs = sorted(data.keys())
-    modes = ["clip", "noclip", "kl"]
+    # Collect every series present, including tagged hyperparameter variants,
+    # rather than assuming only the three base modes exist.
+    modes = sorted({k for env in envs for k in data[env]})
     means = defaultdict(list)
     errs = defaultdict(list)
 
@@ -130,10 +142,13 @@ def plot_ablation_bars(data, out_dir):
                 errs[mode].append(0.0)
 
     x = np.arange(len(envs))
-    width = 0.25
-    plt.figure(figsize=(8, 4.5))
+    # Share the per-env slot between however many series there are, so adding
+    # tagged variants narrows the bars instead of overlapping them.
+    width = 0.8 / max(len(modes), 1)
+    offset = (len(modes) - 1) / 2.0
+    plt.figure(figsize=(max(8, 1.6 * len(envs) * len(modes) / 3), 4.5))
     for i, mode in enumerate(modes):
-        plt.bar(x + (i - 1) * width, means[mode], width,
+        plt.bar(x + (i - offset) * width, means[mode], width,
                 yerr=errs[mode], capsize=3, label=mode)
     plt.xticks(x, envs, rotation=20, ha="right")
     plt.ylabel("Final episodic return (last 10%)")
