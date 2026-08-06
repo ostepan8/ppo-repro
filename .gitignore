@@ -3,10 +3,13 @@ __pycache__/
 .venv/
 venv/
 
+# Raw per-run logs are ~47M; regenerate them with run_env.sh / run_overnight.sh.
 runs/
-figures/
 *.csv
+!results_summary.csv
 events.out.tfevents.*
+*.log
+runs.progress
 
 .DS_Store
 .idea/
