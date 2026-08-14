@@ -3,14 +3,16 @@ __pycache__/
 .venv/
 venv/
 
-# Raw per-run logs are ~47M; regenerate them with run_env.sh / run_overnight.sh.
-runs/
-*.csv
-!results_summary.csv
+# Per-run metrics.csv logs ARE committed -- the report cites them and the
+# assignment asks for experiment logs to be included. Everything else from a
+# run (tensorboard events, stdout logs, progress files) stays out.
 events.out.tfevents.*
+runs/**/tb/
 *.log
 runs.progress
 
 .DS_Store
 .idea/
 .vscode/
+
+talk-script.txt
